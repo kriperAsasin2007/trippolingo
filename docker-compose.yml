@@ -1,0 +1,23 @@
+name: trippolingo
+
+services:
+  db:
+    image: postgres:19-alpine
+    container_name: trippolingo-postgres
+    restart: unless-stopped
+    ports:
+      - '5442:5432'
+    environment:
+      POSTGRES_USER: trippolingo
+      POSTGRES_PASSWORD: trippolingo_local_dev
+      POSTGRES_DB: trippolingo
+    volumes:
+      - trippolingo_pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U trippolingo -d trippolingo']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  trippolingo_pgdata:
