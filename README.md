@@ -1,4 +1,69 @@
-# New Nx Repository
+# Trippolingo
+
+Nx monorepo (Bun) with a Next.js App Router app in `apps/web`.
+
+## Local development
+
+### 1. Environment
+
+```sh
+cp apps/web/.env.example apps/web/.env.local
+```
+
+Fill in `BETTER_AUTH_SECRET` (`openssl rand -base64 32`). Google sign-in is optional: set both
+`GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, with the authorized redirect URI
+`http://localhost:3000/api/auth/callback/google`. Env vars are validated with zod at startup
+(`apps/web/src/env`); empty values count as missing and the app refuses to start.
+
+### 2. Database (Postgres 19 in Docker, port 5442)
+
+```sh
+bun db:up         # start Postgres (docker compose)
+bun db:migrate    # apply migrations in apps/web/drizzle
+bun db:seed       # optional: dev data from apps/web/scripts/seed/data
+bun db:studio     # browse data with Drizzle Studio
+bun db:down       # stop Postgres
+```
+
+Changing the schema:
+
+1. Edit `apps/web/src/server/db/schema/app.ts` (app tables). The Better Auth tables in
+   `schema/auth.ts` are generated: after changing auth options run `bun auth:generate`.
+2. `bun db:generate` to create a migration, review the SQL, then `bun db:migrate`.
+
+Use `drizzle-kit push` only for throwaway local experiments.
+
+### 3. Run
+
+```sh
+bun nx dev @org/web
+bun nx run-many -t lint build
+```
+
+## Where auth lives
+
+| Piece                                                                            | File                                          |
+| -------------------------------------------------------------------------------- | --------------------------------------------- |
+| Better Auth config (email/password, Google, rate limiting, user-create hook)     | `apps/web/src/server/auth.ts`                 |
+| Auth HTTP handler                                                                | `apps/web/src/app/api/auth/[...all]/route.ts` |
+| Browser client                                                                   | `apps/web/src/lib/auth-client.ts`             |
+| Optimistic redirects (cookie check only, UX not security)                        | `apps/web/src/proxy.ts`                       |
+| Session reads: `getSession`, `requirePageSession`, `authedAction`, `authedRoute` | `apps/web/src/server/dal.ts`                  |
+| Client handling of `UNAUTHENTICATED` results                                     | `apps/web/src/lib/handle-auth-failure.ts`     |
+| Example Server Action                                                            | `apps/web/src/server/actions/preferences.ts`  |
+
+Rules:
+
+- Pages and layouts call `requirePageSession()`; Server Actions are wrapped in `authedAction(schema, fn)`;
+  route handlers in `authedRoute(handler)`.
+- The user id always comes from the session, never from client input. Every action input is validated with zod.
+- Server Actions return `ActionResult` (`{ ok: true, data }` or `{ ok: false, code }`) instead of throwing.
+- Every `/api` route needs a session unless its prefix is listed in `PUBLIC_API_PREFIXES`
+  (`apps/web/src/lib/auth-constants.ts`).
+
+---
+
+## Nx workspace
 
 <a alt="Nx logo" href="https://nx.dev" target="_blank" rel="noreferrer"><img src="https://raw.githubusercontent.com/nrwl/nx/master/images/nx-logo.png" width="45"></a>
 

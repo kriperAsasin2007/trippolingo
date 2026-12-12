@@ -53,3 +53,8 @@ Thumbs.db
 .next
 out
 test-output
+
+# Env files
+.env
+.env*.local
+!.env.example
