@@ -1,5 +1,14 @@
 import { z } from 'zod';
 
+export const AI_PROVIDER_IDS = [
+  'gateway',
+  'openai',
+  'anthropic',
+  'google',
+  'mock',
+] as const;
+export type AiProviderId = (typeof AI_PROVIDER_IDS)[number];
+
 const emptyToUndefined = (value: unknown) =>
   typeof value === 'string' && value.trim() === '' ? undefined : value;
 
@@ -24,6 +33,23 @@ export const serverEnvSchema = z
     BETTER_AUTH_URL: required(z.url()),
     GOOGLE_CLIENT_ID: optional(z.string()),
     GOOGLE_CLIENT_SECRET: optional(z.string()),
+    AI_CHAT_PROVIDER: optional(z.enum(AI_PROVIDER_IDS)),
+    AI_EMBEDDING_PROVIDER: optional(z.enum(AI_PROVIDER_IDS)),
+    AI_CHAT_MODEL: optional(z.string()),
+    AI_SMALL_MODEL: optional(z.string()),
+    AI_EMBEDDING_MODEL: optional(z.string()),
+    AI_GATEWAY_API_KEY: optional(z.string()),
+    OPENAI_API_KEY: optional(z.string()),
+    ANTHROPIC_API_KEY: optional(z.string()),
+    GOOGLE_GENERATIVE_AI_API_KEY: optional(z.string()),
+    AI_KEYS_SECRET: required(
+      z
+        .base64()
+        .refine(
+          (value) => Buffer.from(value, 'base64').length === 32,
+          'must be 32 bytes, base64-encoded',
+        ),
+    ),
   })
   .refine(
     (env) =>

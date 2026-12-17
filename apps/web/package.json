@@ -7,12 +7,20 @@
     "db:migrate": "bun --env-file=.env.local drizzle-kit migrate",
     "db:studio": "bun --env-file=.env.local drizzle-kit studio",
     "db:seed": "bun --env-file=.env.local scripts/seed/index.ts",
-    "auth:generate": "bun --env-file=.env.local x auth generate --config src/server/auth.ts --output src/server/db/schema/auth.ts --yes"
+    "auth:generate": "bun --env-file=.env.local x auth generate --config src/server/auth.ts --output src/server/db/schema/auth.ts --yes",
+    "test": "bun test",
+    "memory:eval": "bun --env-file=.env.local scripts/memory-eval/index.ts"
   },
   "nx": {
     "sourceRoot": "apps/web/src"
   },
   "dependencies": {
+    "@ai-sdk/anthropic": "^4.0.120",
+    "@ai-sdk/google": "^4.0.139",
+    "@ai-sdk/openai": "^4.0.134",
+    "@ai-sdk/provider": "4.0.40",
+    "@ai-sdk/react": "^4.0.201",
+    "ai": "^7.1.5",
     "better-auth": "^1.7.29",
     "drizzle-orm": "^0.45.4",
     "lucide-react": "^1.88.0",
@@ -21,6 +29,7 @@
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "server-only": "^0.0.1",
+    "streamdown": "^2.8.2",
     "zod": "^4.6.7"
   },
   "devDependencies": {
