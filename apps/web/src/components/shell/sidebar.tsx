@@ -11,38 +11,21 @@ import {
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Suspense } from 'react';
+import { ChatList, ChatListSkeleton } from '@/components/chat/chat-list';
 import { useCurrentUser } from '@/components/providers/user-provider';
 import { Logo } from '@/components/ui/logo';
 import { cn } from '@/lib/cn';
+import type { ChatListItemDto } from '@/lib/chat/dto';
 
 const VIEWS = [
-  { href: '/', label: 'Chat', icon: MessageSquare },
+  { href: '/chat', label: 'Chat', icon: MessageSquare },
   { href: '/roadmaps', label: 'Roadmaps', icon: Map },
   { href: '/exercise', label: 'Exercise', icon: Dumbbell },
 ] as const;
 
-const PLACEHOLDER_CHATS = [
-  {
-    group: 'Today',
-    items: ['Ordering coffee in Rome', 'Past tense: passato prossimo'],
-  },
-  {
-    group: 'Yesterday',
-    items: ['Asking for directions', 'Train station vocabulary'],
-  },
-  {
-    group: 'Previous 7 days',
-    items: [
-      'Hotel check-in roleplay',
-      'Numbers and prices',
-      'Small talk with locals',
-      'Restaurant reservations',
-    ],
-  },
-];
-
 type Props = {
   open: boolean;
+  chatsPromise: Promise<ChatListItemDto[]>;
   onCollapse: () => void;
   onOpenSettings: () => void;
 };
@@ -78,7 +61,12 @@ function SidebarUserSkeleton() {
   );
 }
 
-export function Sidebar({ open, onCollapse, onOpenSettings }: Props) {
+export function Sidebar({
+  open,
+  chatsPromise,
+  onCollapse,
+  onOpenSettings,
+}: Props) {
   const pathname = usePathname();
 
   return (
@@ -93,7 +81,7 @@ export function Sidebar({ open, onCollapse, onOpenSettings }: Props) {
     >
       <div className="flex w-72 flex-1 flex-col overflow-hidden">
         <div className="flex h-14 items-center justify-between px-3">
-          <Link href="/" className="rounded-lg px-1">
+          <Link href="/chat" className="rounded-lg px-1">
             <Logo />
           </Link>
           <button
@@ -109,8 +97,7 @@ export function Sidebar({ open, onCollapse, onOpenSettings }: Props) {
         <nav aria-label="Views" className="px-3">
           <div className="grid grid-cols-3 gap-1 rounded-xl border border-line bg-canvas p-1">
             {VIEWS.map(({ href, label, icon: Icon }) => {
-              const active =
-                href === '/' ? pathname === '/' : pathname.startsWith(href);
+              const active = pathname.startsWith(href);
               return (
                 <Link
                   key={href}
@@ -136,7 +123,7 @@ export function Sidebar({ open, onCollapse, onOpenSettings }: Props) {
 
         <div className="px-3 pt-3">
           <Link
-            href="/"
+            href="/chat"
             className="flex h-9 w-full items-center gap-2 rounded-lg border border-dashed border-line-strong px-3 text-sm text-fg-muted transition-colors hover:border-accent hover:text-fg"
           >
             <Plus className="size-4" aria-hidden />
@@ -145,32 +132,9 @@ export function Sidebar({ open, onCollapse, onOpenSettings }: Props) {
         </div>
 
         <div className="mt-4 min-h-0 flex-1 overflow-y-auto px-3 pb-3">
-          {PLACEHOLDER_CHATS.map((section) => (
-            <section key={section.group} className="mb-4">
-              <h2 className="px-2 pb-1 text-xs font-medium text-fg-subtle">
-                {section.group}
-              </h2>
-              <ul>
-                {section.items.map((title, index) => (
-                  <li key={title}>
-                    <button
-                      type="button"
-                      className={cn(
-                        'w-full truncate rounded-lg px-2 py-1.5 text-left text-sm transition-colors',
-                        section.group === 'Today' &&
-                          index === 0 &&
-                          pathname === '/'
-                          ? 'bg-surface-overlay text-fg'
-                          : 'text-fg-muted hover:bg-surface-hover hover:text-fg',
-                      )}
-                    >
-                      {title}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ))}
+          <Suspense fallback={<ChatListSkeleton />}>
+            <ChatList chatsPromise={chatsPromise} />
+          </Suspense>
         </div>
 
         <div className="flex items-center gap-2 border-t border-line p-3">

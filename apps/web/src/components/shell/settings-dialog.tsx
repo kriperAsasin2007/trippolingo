@@ -1,13 +1,15 @@
 'use client';
 
-import { LogOut, X } from 'lucide-react';
+import { KeyRound, LogOut, Settings2, X } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { Suspense, useEffect, useRef, useState, useTransition } from 'react';
 import {
   useCurrentUser,
   usePreferences,
 } from '@/components/providers/user-provider';
+import { AiSettings } from '@/components/settings/ai-settings';
 import { Button } from '@/components/ui/button';
+import { Select } from '@/components/ui/select';
 import { signOut } from '@/lib/auth-client';
 import { cn } from '@/lib/cn';
 import type { PreferencesDto } from '@/lib/dto';
@@ -18,8 +20,12 @@ import { updatePreferences } from '@/server/actions/preferences';
 type Status =
   { kind: 'idle' } | { kind: 'saved' } | { kind: 'error'; message: string };
 
-const selectClass =
-  'h-10 w-full rounded-lg border border-line-strong bg-surface px-3 text-sm text-fg focus:border-accent focus:outline-none';
+type SettingsTab = 'general' | 'ai';
+
+const TABS: { id: SettingsTab; label: string; icon: typeof Settings2 }[] = [
+  { id: 'general', label: 'General', icon: Settings2 },
+  { id: 'ai', label: 'AI providers', icon: KeyRound },
+];
 
 const sectionTitleClass =
   'text-xs font-semibold tracking-wide text-fg-subtle uppercase';
@@ -42,8 +48,7 @@ function LanguageSelect({
   return (
     <label className="flex flex-col gap-1.5 text-sm text-fg-muted">
       {label}
-      <select
-        className={selectClass}
+      <Select
         value={value}
         disabled={disabled}
         onChange={(event) => onChange(event.target.value as Language)}
@@ -53,7 +58,7 @@ function LanguageSelect({
             {name}
           </option>
         ))}
-      </select>
+      </Select>
     </label>
   );
 }
@@ -152,6 +157,7 @@ export function SettingsDialog({
   onClose: () => void;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const [tab, setTab] = useState<SettingsTab>('general');
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -165,7 +171,7 @@ export function SettingsDialog({
       ref={dialogRef}
       onClose={onClose}
       aria-labelledby="settings-title"
-      className="m-auto w-[min(32rem,calc(100vw-2rem))] rounded-card border border-line bg-surface-raised p-0 text-fg shadow-overlay backdrop:bg-black/60 backdrop:backdrop-blur-sm"
+      className="m-auto w-[min(40rem,calc(100vw-2rem))] rounded-card border border-line bg-surface-raised p-0 text-fg shadow-overlay backdrop:bg-black/60 backdrop:backdrop-blur-sm"
     >
       <div className="flex items-center justify-between border-b border-line px-5 py-4">
         <h2 id="settings-title" className="text-base font-semibold">
@@ -182,20 +188,62 @@ export function SettingsDialog({
       </div>
 
       {open && (
-        <div className="flex flex-col gap-6 px-5 py-5">
-          <section className="flex flex-col gap-3">
-            <h3 className={sectionTitleClass}>Learning</h3>
-            <Suspense fallback={<SectionSkeleton />}>
-              <LearningSettings />
-            </Suspense>
-          </section>
-          <section className="flex flex-col gap-3">
-            <h3 className={sectionTitleClass}>Account</h3>
-            <Suspense fallback={<SectionSkeleton />}>
-              <AccountSettings />
-            </Suspense>
-          </section>
-        </div>
+        <>
+          <div
+            role="tablist"
+            aria-label="Settings sections"
+            className="flex gap-1 border-b border-line px-5"
+          >
+            {TABS.map(({ id, label, icon: Icon }) => (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                id={`settings-tab-${id}`}
+                aria-selected={tab === id}
+                aria-controls={`settings-panel-${id}`}
+                onClick={() => setTab(id)}
+                className={cn(
+                  '-mb-px flex items-center gap-2 border-b-2 px-3 py-2.5 text-sm font-medium transition-colors',
+                  tab === id
+                    ? 'border-accent text-fg'
+                    : 'border-transparent text-fg-subtle hover:text-fg',
+                )}
+              >
+                <Icon className="size-4" aria-hidden />
+                {label}
+              </button>
+            ))}
+          </div>
+          <div
+            role="tabpanel"
+            id={`settings-panel-${tab}`}
+            aria-labelledby={`settings-tab-${tab}`}
+            className="flex h-[min(32rem,70vh)] flex-col gap-6 overflow-y-auto px-5 py-5"
+          >
+            {tab === 'general' ? (
+              <>
+                <section className="flex flex-col gap-3">
+                  <h3 className={sectionTitleClass}>Learning</h3>
+                  <Suspense fallback={<SectionSkeleton />}>
+                    <LearningSettings />
+                  </Suspense>
+                </section>
+                <section className="flex flex-col gap-3">
+                  <h3 className={sectionTitleClass}>Account</h3>
+                  <Suspense fallback={<SectionSkeleton />}>
+                    <AccountSettings />
+                  </Suspense>
+                </section>
+              </>
+            ) : (
+              <section className="flex flex-col gap-3">
+                <h3 className={sectionTitleClass}>Providers and keys</h3>
+                <AiSettings />
+              </section>
+            )}
+          </div>
+        </>
       )}
     </dialog>
   );

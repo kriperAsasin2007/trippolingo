@@ -3,10 +3,10 @@ import { nxE2EPreset } from '@nx/playwright/preset';
 import { getReadyUrl, workspaceRoot } from '@nx/devkit';
 
 const isCI = !!process.env['CI'];
+const AUTH_FILE = 'playwright/.auth/user.json';
 // getReadyUrl moves the address to the port the server task reported.
-const webServerAddress = getReadyUrl(
-  isCI ? 'http://localhost:3000' : 'http://127.0.0.1:3000',
-);
+const port = process.env['PORT'] ?? '3000';
+const webServerAddress = getReadyUrl(`http://localhost:${port}`);
 
 // For CI, you may want to set BASE_URL to the deployed application.
 const baseURL = process.env['BASE_URL'] || webServerAddress;
@@ -40,21 +40,32 @@ export default defineConfig({
     url: webServerAddress,
     reuseExistingServer: true,
     cwd: workspaceRoot,
+    env: {
+      PORT: port,
+      BETTER_AUTH_URL: `http://localhost:${port}`,
+      NEXT_PUBLIC_APP_URL: `http://localhost:${port}`,
+      AI_CHAT_PROVIDER: 'mock',
+      AI_EMBEDDING_PROVIDER: 'mock',
+    },
   },
   projects: [
+    { name: 'setup', testMatch: /.*\.setup\.ts/ },
     {
       name: 'chromium',
-      use: { ...devices['Desktop Chrome'] },
+      use: { ...devices['Desktop Chrome'], storageState: AUTH_FILE },
+      dependencies: ['setup'],
     },
 
     {
       name: 'firefox',
-      use: { ...devices['Desktop Firefox'] },
+      use: { ...devices['Desktop Firefox'], storageState: AUTH_FILE },
+      dependencies: ['setup'],
     },
 
     {
       name: 'webkit',
-      use: { ...devices['Desktop Safari'] },
+      use: { ...devices['Desktop Safari'], storageState: AUTH_FILE },
+      dependencies: ['setup'],
     },
 
     // Uncomment for mobile browsers support

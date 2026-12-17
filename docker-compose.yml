@@ -2,7 +2,7 @@ name: trippolingo
 
 services:
   db:
-    image: postgres:19-alpine
+    image: pgvector/pgvector:pg19
     container_name: trippolingo-postgres
     restart: unless-stopped
     ports:
@@ -12,7 +12,7 @@ services:
       POSTGRES_PASSWORD: trippolingo_local_dev
       POSTGRES_DB: trippolingo
     volumes:
-      - trippolingo_pgdata:/var/lib/postgresql
+      - trippolingo_pgvector_data:/var/lib/postgresql
     healthcheck:
       test: ['CMD-SHELL', 'pg_isready -U trippolingo -d trippolingo']
       interval: 5s
@@ -20,4 +20,4 @@ services:
       retries: 10
 
 volumes:
-  trippolingo_pgdata:
+  trippolingo_pgvector_data:

@@ -2,10 +2,17 @@
 
 import { PanelLeftOpen } from 'lucide-react';
 import { useState } from 'react';
+import type { ChatListItemDto } from '@/lib/chat/dto';
 import { SettingsDialog } from './settings-dialog';
 import { Sidebar } from './sidebar';
 
-export function AppShell({ children }: { children: React.ReactNode }) {
+export function AppShell({
+  children,
+  chatsPromise,
+}: {
+  children: React.ReactNode;
+  chatsPromise: Promise<ChatListItemDto[]>;
+}) {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [settingsOpen, setSettingsOpen] = useState(false);
 
@@ -16,6 +23,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     >
       <Sidebar
         open={sidebarOpen}
+        chatsPromise={chatsPromise}
         onCollapse={() => setSidebarOpen(false)}
         onOpenSettings={() => setSettingsOpen(true)}
       />

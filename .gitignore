@@ -58,3 +58,6 @@ test-output
 .env
 .env*.local
 !.env.example
+
+# Playwright auth state
+apps/web-e2e/playwright/.auth
